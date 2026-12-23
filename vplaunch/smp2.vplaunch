@@ -9,9 +9,10 @@
             "exe": "bin/or1kmvp",
             "args": [
                 "-f", "config/smp2.cfg",
+                "-c", "system.term0.backends=",
+                "-c", "system.term1.backends=",
                 "-c", "system.console.backends="
             ]
         }
-    ],
-    "local_ports": {}
+    ]
 }
