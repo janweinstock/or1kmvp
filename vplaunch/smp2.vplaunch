@@ -1,6 +1,6 @@
 {
     "name": "or1kmvp smp2",
-    "description": "OpenRISC dual-core platform running Linux 5.4 with VSP session, gdb, VNC and UARTs over TCP",
+    "description": "OpenRISC dual-core platform running Linux 5.4 with VSP session, gdb and UARTs over TCP",
     "simulators": [
         {
             "id": 0,
@@ -12,7 +12,7 @@
                 "-c", "system.session=$vsp_0$",
                 "-c", "system.term0.backends=tcp:$uart_0$ term",
                 "-c", "system.term1.backends=tcp:$uart_1$ stdout",
-                "-c", "system.console.backends=vnc:$vnc_0$",
+                "-c", "system.console.backends=",
                 "-c", "system.cpu0.gdb_port=$gdb_0$",
                 "-c", "system.cpu1.gdb_port=$gdb_1$"
             ]
@@ -22,7 +22,6 @@
         "vsp_0": 0,
         "uart_0": 56010,
         "uart_1": 56011,
-        "vnc_0": 56200,
         "gdb_0": 56100,
         "gdb_1": 56101
     }

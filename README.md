@@ -104,7 +104,7 @@ Each configuration opens a number of TCP ports. `up.cfg` uses the ones below,
 ### vplaunch
 
 The platform ships `vplaunch` manifests for all three configurations. They start the simulation locally or
-on a remote host and forward its UART, GDB, VNC and VSP session ports:
+on a remote host and forward its UART, GDB and VSP session ports:
 ```
 export VPLAUNCH_MANIFEST_DIR=<install-dir>/vplaunch
 vplaunch list
@@ -114,6 +114,9 @@ vplaunch -C user@host: launch --upload <install-dir>/vplaunch/smp4.vplaunch
 ```
 The manifests request a VSP session, so the simulation halts at startup until
 a client (e.g. ViPER) connects, unless you pass `-c system.session=-1`.
+They do not configure a display: a VSP client such as ViPER attaches its own
+VNC backend to `system.console` to show the framebuffer. To get a VNC server
+without one, add `-c system.console.backends=vnc:<port>`.
 
 ----
 ## Networking
