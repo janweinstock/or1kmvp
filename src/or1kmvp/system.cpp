@@ -52,11 +52,11 @@ system::system(const sc_core::sc_module_name& nm):
     m_bridge("bridge"),
     m_ocfbc("ocfbc"),
     m_ockbd("ockbd"),
-    m_ocspi("ocspi"),
     m_ompic("ompic", nrcpu),
     m_sdhci("sdhci"),
     m_sdcard0("sdcard0"),
     m_sdcard1("sdcard1"),
+    m_ocspi("ocspi"),
     m_spi2sd("spi2sd"),
     m_console("console") {
     m_uart0.set_big_endian();
