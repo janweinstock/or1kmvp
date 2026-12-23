@@ -17,6 +17,7 @@
  ******************************************************************************/
 
 #include "or1kmvp/openrisc.h"
+#include "or1kmvp/disassemble.h"
 #include "or1kmvp/stacktrace.h"
 
 namespace or1kmvp {
@@ -241,43 +242,7 @@ bool openrisc::disassemble(vcml::u8* ibuf, vcml::u64& addr,
     or1kiss::u32 insn = 0;
     or1kiss::memcpyswp(&insn, ibuf, sizeof(insn));
 
-    // jumps and branches are relative to the address of the instruction, so
-    // resolve their destination here and name the function it belongs to
-    const char* jump = nullptr;
-    switch (insn >> 26) {
-    case 0x00:
-        jump = "l.j";
-        break;
-    case 0x01:
-        jump = "l.jal";
-        break;
-    case 0x03:
-        jump = "l.bnf";
-        break;
-    case 0x04:
-        jump = "l.bf";
-        break;
-    default:
-        break;
-    }
-
-    if (jump) {
-        vcml::i64 offset = (vcml::i32)(insn << 6) >> 4;
-        vcml::u64 dest = (addr + offset) & 0xffffffff;
-        code = mwr::mkstr("%-7s 0x%08llx", jump, (unsigned long long)dest);
-
-        const auto& symtab = vcml::debugging::target::symbols();
-        const auto* sym = symtab.find_function(dest);
-        if (sym && sym->virt_addr() == dest) {
-            code += mwr::mkstr(" <%s>", sym->name());
-        } else if (sym) {
-            code += mwr::mkstr(" <%s+0x%llx>", sym->name(),
-                               (unsigned long long)(dest - sym->virt_addr()));
-        }
-    } else {
-        code = or1kiss::disassemble(insn);
-    }
-
+    code = or1kmvp::disassemble(*this, insn, addr);
     addr += 4;
     return true;
 }
