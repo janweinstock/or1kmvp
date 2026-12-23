@@ -176,7 +176,8 @@ public:
         vcml::u32 vinsn = 0;
         vcml::u32 pinsn = 1;
         EXPECT_EQ(cpu->read_vmem_dbg(bp.address(), &vinsn, 4), 4);
-        EXPECT_EQ(cpu->read_pmem_dbg(bp.address() - KERNEL_BASE, &pinsn, 4), 4);
+        EXPECT_EQ(cpu->read_pmem_dbg(bp.address() - KERNEL_BASE, &pinsn, 4),
+                  4);
         EXPECT_EQ(vinsn, pinsn);
 
         // stack frame gets allocated first
@@ -290,8 +291,7 @@ public:
     bool done() const {
         return steps == 40 && returns > 100 && delay_slots > 100 &&
                nested_get_device > 10 && nested_kfree > 10 &&
-               bp_paging_init == nullptr &&
-               bp_initcall == nullptr;
+               bp_paging_init == nullptr && bp_initcall == nullptr;
     }
 
     virtual void notify_breakpoint_hit(const breakpoint& bp,

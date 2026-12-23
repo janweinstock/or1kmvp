@@ -58,18 +58,18 @@ bool openrisc::cmd_pic(const std::vector<std::string>& args,
 bool openrisc::cmd_spr(const std::vector<std::string>& args,
                        std::ostream& os) {
     unsigned int grpid = atoi(args[0].c_str());
-    if (grpid & ~0x1F) {
+    if (grpid & ~0x1f) {
         os << "invalid group id: " << grpid;
         return false;
     }
 
     unsigned int regid = atoi(args[1].c_str());
-    if (regid & ~0x7FFF) {
+    if (regid & ~0x7fff) {
         os << "invalid group id: " << regid;
         return false;
     }
 
-    unsigned int sprid = (grpid & 0x1F) << 11 | (regid & 0x7FF);
+    unsigned int sprid = (grpid & 0x1f) << 11 | (regid & 0x7ff);
     if (args.size() > 2) {
         or1kiss::u32 val = vcml::from_string<or1kiss::u32>(args[2]);
         m_iss->set_spr(sprid, true);
