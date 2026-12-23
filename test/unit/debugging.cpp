@@ -29,6 +29,7 @@ using vcml::debugging::target;
 
 static std::vector<std::string> names(const std::vector<stackframe>& frames) {
     std::vector<std::string> result;
+    result.reserve(frames.size());
     for (const auto& frame : frames)
         result.push_back(frame.sym ? frame.sym->name() : "???");
     return result;
@@ -66,6 +67,10 @@ public:
     std::map<const breakpoint*, const vcml::debugging::symbol*> entries;
     std::map<vcml::u64, const vcml::debugging::symbol*> return_insns;
     std::vector<call> calls;
+    std::vector<const breakpoint*> pending;
+
+    bool paging_init_done;
+    bool initcall_done;
 
     debugger():
         cpu(target::find("system.cpu0")),
@@ -82,7 +87,10 @@ public:
         entry_lr(),
         entries(),
         return_insns(),
-        calls() {}
+        calls(),
+        pending(),
+        paging_init_done(),
+        initcall_done() {}
 
     const breakpoint* stop_at(const std::string& function) {
         const auto* sym = cpu->symbols().find_function(function);
@@ -246,8 +254,11 @@ public:
         calls.push_back({ cpu->stack_pointer(), cpu->link_register() });
 
         // the kernel cannot be read before it has set up its page tables
-        if (entries[&bp] == nullptr)
-            find_returns(bp);
+        // and breakpoints must not be inserted while one is being reported
+        if (entries[&bp] == nullptr && !mwr::stl_contains(pending, &bp)) {
+            pending.push_back(&bp);
+            cpu->request_singlestep(this);
+        }
     }
 
     void check_return(const breakpoint& bp) {
@@ -291,19 +302,18 @@ public:
     bool done() const {
         return steps == 40 && returns > 100 && delay_slots > 100 &&
                nested_get_device > 10 && nested_kfree > 10 &&
-               bp_paging_init == nullptr && bp_initcall == nullptr;
+               paging_init_done && initcall_done;
     }
 
     virtual void notify_breakpoint_hit(const breakpoint& bp,
                                        const sc_core::sc_time& t) override {
         if (&bp == bp_paging_init) {
             check_paging_init(bp);
-            cpu->remove_breakpoint(&bp, this);
-            bp_paging_init = nullptr;
+            paging_init_done = true;
         } else if (&bp == bp_initcall) {
-            check_initcall(bp);
-            cpu->remove_breakpoint(&bp, this);
-            bp_initcall = nullptr;
+            if (!initcall_done)
+                check_initcall(bp);
+            initcall_done = true;
         } else if (&bp == bp_kobject_get) {
             // called right behind the prologue of get_device
             check_nested(bp, "get_device", nested_get_device);
@@ -322,6 +332,13 @@ public:
 
     virtual void notify_step_complete(target& tgt,
                                       const sc_core::sc_time& t) override {
+        for (const breakpoint* entry : pending)
+            find_returns(*entry);
+        pending.clear();
+
+        if (!paging_init_done || steps >= 40)
+            return;
+
         // no matter how far the prologue got, the callers stay the same
         auto frames = stacktrace();
         ASSERT_GE(frames.size(), 3);
