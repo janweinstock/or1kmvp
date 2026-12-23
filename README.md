@@ -91,6 +91,10 @@ yield systems with two and four processors. All of them boot Linux 5.4 from
 `<install-dir>/sw`. Individual settings can be overridden on the command line
 using `-c <property>=<value>`.
 
+Simulation is throttled to real time (`system.throttle.rtf = 1.0`), so that
+time within Linux passes as fast as on the host. Use `-c system.throttle.rtf=0`
+to run as fast as possible.
+
 Each configuration opens a number of TCP ports. `up.cfg` uses the ones below,
 `smp2.cfg` and `smp4.cfg` use `56xxx` and `57xxx` instead:
 
@@ -103,20 +107,19 @@ Each configuration opens a number of TCP ports. `up.cfg` uses the ones below,
 
 ### vplaunch
 
-The platform ships `vplaunch` manifests for all three configurations. They start the simulation locally or
-on a remote host and forward its UART, GDB and VSP session ports:
+The platform ships `vplaunch` manifests for all three configurations in
+`<install-dir>/vplaunch`. They start the simulation locally or on a remote
+host, e.g. from ViPER:
 ```
 export VPLAUNCH_MANIFEST_DIR=<install-dir>/vplaunch
 vplaunch list
-vplaunch launch up --session               # waits for a debugger to attach
-vplaunch launch smp2 -- -c system.session=-1         # just run
+vplaunch launch up
+vplaunch launch smp2 --session    # waits for a debugger to attach
 vplaunch -C user@host: launch --upload <install-dir>/vplaunch/smp4.vplaunch
 ```
-The manifests request a VSP session, so the simulation halts at startup until
-a client (e.g. ViPER) connects, unless you pass `-c system.session=-1`.
-They do not configure a display: a VSP client such as ViPER attaches its own
-VNC backend to `system.console` to show the framebuffer. To get a VNC server
-without one, add `-c system.console.backends=vnc:<port>`.
+The manifests do not configure a display: a VSP client such as ViPER attaches
+its own backends to `system.console` and the terminals. To get a VNC server
+without one, add `-- -c system.console.backends=vnc:<port>`.
 
 ----
 ## Networking

@@ -1,6 +1,6 @@
 {
-    "name": "or1kmvp up",
-    "description": "OpenRISC single-core platform running Linux 5.4 with VSP session, gdb and UARTs over TCP",
+    "name": "or1kmvp-up",
+    "description": "Linux 5.4 on a single-core OpenRISC platform",
     "simulators": [
         {
             "id": 0,
@@ -9,18 +9,9 @@
             "exe": "bin/or1kmvp",
             "args": [
                 "-f", "config/up.cfg",
-                "-c", "system.session=$vsp_0$",
-                "-c", "system.term0.backends=tcp:$uart_0$ term",
-                "-c", "system.term1.backends=tcp:$uart_1$ stdout",
-                "-c", "system.console.backends=",
-                "-c", "system.cpu0.gdb_port=$gdb_0$"
+                "-c", "system.console.backends="
             ]
         }
     ],
-    "local_ports": {
-        "vsp_0": 0,
-        "uart_0": 55010,
-        "uart_1": 55011,
-        "gdb_0": 55100
-    }
+    "local_ports": {}
 }
