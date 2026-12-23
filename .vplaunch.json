@@ -1,0 +1,6 @@
+{
+    "vplaunch_path": [
+        "BUILD/gcc-release/vplaunch",
+        "BUILD/gcc-debug/vplaunch"
+    ]
+}
