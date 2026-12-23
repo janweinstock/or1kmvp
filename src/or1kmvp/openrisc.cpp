@@ -156,7 +156,7 @@ openrisc::openrisc(const sc_core::sc_module_name& nm, unsigned int id):
     set_big_endian();
 
     for (id_t i = 0; i < 32; i++)
-        define_cpureg_rw(i, mwr::mkstr("gpr/r%u", i), 4);
+        define_cpureg_rw(i, mwr::mkstr("r%u", i), 4);
 
     define_cpureg_r(32 + or1kiss::SPR_VR, "spr/sys/vr", 4);
     define_cpureg_r(32 + or1kiss::SPR_UPR, "spr/sys/upr", 4);
@@ -170,9 +170,9 @@ openrisc::openrisc(const sc_core::sc_module_name& nm, unsigned int id):
     define_cpureg_rw(32 + or1kiss::SPR_EVBAR, "spr/sys/evbar", 4);
     define_cpureg_rw(32 + or1kiss::SPR_AECR, "spr/sys/aecr", 4);
     define_cpureg_rw(32 + or1kiss::SPR_AESR, "spr/sys/aesr", 4);
-    define_cpureg_rw(32 + or1kiss::SPR_NPC, "spr/sys/npc", 4);
-    define_cpureg_rw(32 + or1kiss::SPR_SR, "spr/sys/sr", 4);
-    define_cpureg_rw(32 + or1kiss::SPR_PPC, "spr/sys/ppc", 4);
+    define_cpureg_rw(32 + or1kiss::SPR_NPC, "npc", 4);
+    define_cpureg_rw(32 + or1kiss::SPR_SR, "sr", 4);
+    define_cpureg_rw(32 + or1kiss::SPR_PPC, "ppc", 4);
     define_cpureg_rw(32 + or1kiss::SPR_FPCSR, "spr/sys/fpcsr", 4);
     define_cpureg_rw(32 + or1kiss::SPR_EPCR, "spr/sys/epcr", 4);
     define_cpureg_rw(32 + or1kiss::SPR_EEAR, "spr/sys/eear", 4);

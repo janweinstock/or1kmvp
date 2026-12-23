@@ -348,7 +348,7 @@ TEST(debugging, linux_kernel) {
                   std::string(OR1KMVP_SW_DIR "/vmlinux-5.4@0x00000000 ") +
                       OR1KMVP_SW_DIR "/or1kmvp-up.dtb@0x04000000");
     broker.define("system.cpu0.symbols", OR1KMVP_SW_DIR "/vmlinux-5.4.elf");
-    broker.define("system.cpu0.gpr/r3", "0x04000000");
+    broker.define("system.cpu0.r3", "0x04000000");
     broker.define("system.sdcard0.image", OR1KMVP_SW_DIR "/sdcard0.gpt");
     broker.define("system.sdcard0.readonly", "true");
     broker.define("system.sdcard1.image", "ramdisk:8MiB");
