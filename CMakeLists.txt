@@ -58,6 +58,7 @@ set_target_properties(or1kmvp PROPERTIES SOVERSION "${OR1KMVP_VERSION_MAJOR}")
 
 install(TARGETS or1kmvp DESTINATION bin)
 install(DIRECTORY config/ DESTINATION config)
+install(DIRECTORY vplaunch/ DESTINATION vplaunch)
 install(DIRECTORY sw/ DESTINATION sw)
 
 add_subdirectory(utils)

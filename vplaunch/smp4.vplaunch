@@ -1,0 +1,33 @@
+{
+    "name": "or1kmvp smp4",
+    "description": "OpenRISC quad-core platform running Linux 5.4 with VSP session, gdb, VNC and UARTs over TCP",
+    "simulators": [
+        {
+            "id": 0,
+            "name": "or1kmvp",
+            "local_path": "..",
+            "exe": "bin/or1kmvp",
+            "args": [
+                "-f", "config/smp4.cfg",
+                "-c", "system.session=$vsp_0$",
+                "-c", "system.term0.backends=tcp:$uart_0$ term",
+                "-c", "system.term1.backends=tcp:$uart_1$ stdout",
+                "-c", "system.console.backends=vnc:$vnc_0$",
+                "-c", "system.cpu0.gdb_port=$gdb_0$",
+                "-c", "system.cpu1.gdb_port=$gdb_1$",
+                "-c", "system.cpu2.gdb_port=$gdb_2$",
+                "-c", "system.cpu3.gdb_port=$gdb_3$"
+            ]
+        }
+    ],
+    "local_ports": {
+        "vsp_0": 0,
+        "uart_0": 57010,
+        "uart_1": 57011,
+        "vnc_0": 57200,
+        "gdb_0": 57100,
+        "gdb_1": 57101,
+        "gdb_2": 57102,
+        "gdb_3": 57103
+    }
+}
