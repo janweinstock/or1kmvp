@@ -29,6 +29,11 @@ class openrisc : public vcml::processor, private or1kiss::env
 private:
     or1kiss::or1k* m_iss;
 
+    bool m_breakpoint_reported;
+    vcml::u64 m_breakpoint_pc;
+
+    or1kiss::step_result step_over_breakpoint();
+
     bool cmd_pic(const std::vector<std::string>& args, std::ostream& os);
     bool cmd_spr(const std::vector<std::string>& args, std::ostream& os);
 

@@ -17,6 +17,7 @@
  ******************************************************************************/
 
 #include "or1kmvp/openrisc.h"
+#include "or1kmvp/stacktrace.h"
 
 namespace or1kmvp {
 
@@ -121,6 +122,8 @@ openrisc::openrisc(const sc_core::sc_module_name& nm, unsigned int id):
     vcml::processor(nm, "or1k"),
     or1kiss::env(or1kiss::ENDIAN_BIG),
     m_iss(NULL),
+    m_breakpoint_reported(false),
+    m_breakpoint_pc(0),
     enable_decode_cache("enable_decode_cache", true),
     enable_sleep_mode("enable_sleep_mode", true),
     enable_insn_dmi("enable_insn_dmi", allow_dmi),
@@ -227,34 +230,7 @@ const char* openrisc::version() const {
 
 void openrisc::stacktrace(std::vector<vcml::debugging::stackframe>& frames,
                           size_t limit) {
-    vcml::u64 pc = program_counter();
-    vcml::u64 fp = frame_pointer();
-
-    const auto& symtab = vcml::debugging::target::symbols();
-    frames.clear();
-
-    for (size_t i = 0; i < limit; i++) {
-        vcml::debugging::stackframe frame;
-        frame.program_counter = pc;
-        frame.frame_pointer = fp;
-
-        frame.sym = symtab.find_function(pc);
-        frames.push_back(frame);
-
-        vcml::u64 sp = fp;
-
-        if (fp < 8) // minimum frame size
-            break;
-
-        if (!read_vmem_dbg(fp - 4, &pc, 4))
-            break;
-
-        if (!read_vmem_dbg(fp - 8, &fp, 4))
-            break;
-
-        if (fp < sp) // stack should grow down
-            break;
-    }
+    stacktrace_walk(*this, frames, limit);
 }
 
 bool openrisc::disassemble(vcml::u8* ibuf, vcml::u64& addr,
@@ -264,9 +240,45 @@ bool openrisc::disassemble(vcml::u8* ibuf, vcml::u64& addr,
 
     or1kiss::u32 insn = 0;
     or1kiss::memcpyswp(&insn, ibuf, sizeof(insn));
-    code = or1kiss::disassemble(insn);
-    addr += 4;
 
+    // jumps and branches are relative to the address of the instruction, so
+    // resolve their destination here and name the function it belongs to
+    const char* jump = nullptr;
+    switch (insn >> 26) {
+    case 0x00:
+        jump = "l.j";
+        break;
+    case 0x01:
+        jump = "l.jal";
+        break;
+    case 0x03:
+        jump = "l.bnf";
+        break;
+    case 0x04:
+        jump = "l.bf";
+        break;
+    default:
+        break;
+    }
+
+    if (jump) {
+        vcml::i64 offset = (vcml::i32)(insn << 6) >> 4;
+        vcml::u64 dest = (addr + offset) & 0xffffffff;
+        code = mwr::mkstr("%-7s 0x%08llx", jump, (unsigned long long)dest);
+
+        const auto& symtab = vcml::debugging::target::symbols();
+        const auto* sym = symtab.find_function(dest);
+        if (sym && sym->virt_addr() == dest) {
+            code += mwr::mkstr(" <%s>", sym->name());
+        } else if (sym) {
+            code += mwr::mkstr(" <%s+0x%llx>", sym->name(),
+                               (unsigned long long)(dest - sym->virt_addr()));
+        }
+    } else {
+        code = or1kiss::disassemble(insn);
+    }
+
+    addr += 4;
     return true;
 }
 
@@ -302,9 +314,30 @@ void openrisc::interrupt(size_t irq, bool set) {
     m_iss->interrupt(irq, set);
 }
 
+or1kiss::step_result openrisc::step_over_breakpoint() {
+    // The breakpoint we are standing on has already been reported, so it
+    // must not stop us from executing its instruction this time.
+    or1kiss::u32 pc = program_counter();
+    bool reported = m_breakpoint_reported && m_breakpoint_pc == pc;
+    m_breakpoint_reported = false;
+
+    if (!reported || !mwr::stl_contains(m_iss->get_breakpoints(), pc))
+        return or1kiss::STEP_OK;
+
+    unsigned int n = 1;
+    m_iss->remove_breakpoint(pc);
+    or1kiss::step_result result = m_iss->step(n);
+    m_iss->insert_breakpoint(pc);
+    return result;
+}
+
 void openrisc::simulate(size_t cycles) {
     unsigned int n = cycles;
-    switch (m_iss->step(n)) {
+    or1kiss::step_result result = step_over_breakpoint();
+    if (result == or1kiss::STEP_OK)
+        result = m_iss->step(n);
+
+    switch (result) {
     case or1kiss::STEP_EXIT:
         sc_core::sc_stop();
         wait();
@@ -312,6 +345,8 @@ void openrisc::simulate(size_t cycles) {
 
     case or1kiss::STEP_BREAKPOINT: {
         sc_core::sc_time t = local_time_stamp();
+        m_breakpoint_reported = true;
+        m_breakpoint_pc = program_counter();
         notify_breakpoint_hit(program_counter(), t);
         break;
     }
@@ -394,6 +429,9 @@ or1kiss::response openrisc::transact(const or1kiss::request& req) {
 }
 
 bool openrisc::read_reg_dbg(size_t regno, void* buf, size_t len) {
+    if (len != sizeof(vcml::u32))
+        return false;
+
     if (regno < 32)
         *(vcml::u32*)buf = m_iss->gpr[regno];
     else
@@ -402,6 +440,9 @@ bool openrisc::read_reg_dbg(size_t regno, void* buf, size_t len) {
 }
 
 bool openrisc::write_reg_dbg(size_t regno, const void* buf, size_t len) {
+    if (len != sizeof(vcml::u32))
+        return false;
+
     if (regno < 32)
         m_iss->gpr[regno] = *(vcml::u32*)buf;
     else
@@ -420,18 +461,24 @@ bool openrisc::virt_to_phys(vcml::u64 va, vcml::u64& pa) {
         return true;
     }
 
+    // debug lookups neither check permissions nor alter the state of the
+    // mmu, so just ask both of them
     or1kiss::request req;
-    req.set_imem();
     req.set_read();
     req.set_debug();
-    req.addr = va;
 
-    if (m_iss->get_dmmu()->translate(req) == or1kiss::MMU_OKAY) {
+    req.set_dmem();
+    req.addr = va;
+    if (m_iss->is_dmmu_active() &&
+        m_iss->get_dmmu()->translate(req) == or1kiss::MMU_OKAY) {
         pa = req.addr;
         return true;
     }
 
-    if (m_iss->get_immu()->translate(req) == or1kiss::MMU_OKAY) {
+    req.set_imem();
+    req.addr = va;
+    if (m_iss->is_immu_active() &&
+        m_iss->get_immu()->translate(req) == or1kiss::MMU_OKAY) {
         pa = req.addr;
         return true;
     }
