@@ -26,3 +26,6 @@ macro(or1kmvp_unit_test name)
     set_tests_properties(unit/${name} PROPERTIES ENVIRONMENT "${OR1KMVP_ENVVAR}")
     set_tests_properties(unit/${name} PROPERTIES TIMEOUT 60)
 endmacro()
+
+or1kmvp_unit_test(debugging)
+target_compile_definitions(debugging PRIVATE OR1KMVP_SW_DIR="${PROJECT_SOURCE_DIR}/sw")
