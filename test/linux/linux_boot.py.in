@@ -30,6 +30,7 @@ cmdline += ' -c system.sdcard0.readonly=true'
 cmdline += ' -c system.sdcard1.readonly=true'
 
 cmdline += ' -c system.console.backends='
+cmdline += ' -c system.throttle.rtf=0'
 
 for cpu in range(@nrcpu@):
     cmdline += f' -c system.cpu{cpu}.enable_data_dmi=$<STREQUAL:@dodmi@,dmi>'

@@ -77,6 +77,7 @@ private:
 
     vcml::opencores::ocfbc m_ocfbc;
     vcml::opencores::ockbd m_ockbd;
+    vcml::meta::throttle m_throttle;
     vcml::opencores::ompic m_ompic;
 
     vcml::sd::sdhci m_sdhci;

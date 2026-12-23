@@ -52,6 +52,7 @@ system::system(const sc_core::sc_module_name& nm):
     m_bridge("bridge"),
     m_ocfbc("ocfbc"),
     m_ockbd("ockbd"),
+    m_throttle("throttle"),
     m_ompic("ompic", nrcpu),
     m_sdhci("sdhci"),
     m_sdcard0("sdcard0"),
