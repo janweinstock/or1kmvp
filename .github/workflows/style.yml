@@ -9,7 +9,7 @@ on:
 jobs:
   style:
     name: style
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     steps:
     - name: Checkout
@@ -18,5 +18,4 @@ jobs:
         submodules: 'recursive'
 
     - name: Check Format
-      run: ./utils/format -n
-
+      run: ./utils/format.py -n

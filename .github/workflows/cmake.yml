@@ -6,57 +6,39 @@ on:
   pull_request:
     branches: [main]
 
-env:
-  BUILD_TYPE: RELEASE
-  TARGET_ARCH: linux64
-  SYSTEMC_HOME: ${{github.workspace}}/systemc
-  VCML_HOME: ${{github.workspace}}/vcml
-  OR1KISS_HOME: ${{github.workspace}}/or1kiss
-
 jobs:
   cmake:
-    name: cmake
-    runs-on: ubuntu-24.04
+    name: ${{matrix.os}} (${{matrix.preset}})
+    runs-on: ${{matrix.os}}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, ubuntu-24.04]
+        preset: [gcc-release, gcc-debug, clang-release, clang-debug]
 
     steps:
-    - name: Setup dependencies
-      run: |
-          sudo apt-get update -y -qq
-          sudo apt-get install libelf-dev ninja-build libvncserver-dev libslirp-dev
-
-    - name: Checkout or1kmvp
+    - name: Checkout
       uses: actions/checkout@v7
       with:
         submodules: 'recursive'
 
-    - name: Checkout or1kiss
-      uses: actions/checkout@v7
+    - name: Setup
+      uses: ./.github/actions/setup
       with:
-        path: or1kiss
-        repository: janweinstock/or1kiss
-        submodules: 'recursive'
+        packages: clang
 
-    - name: Checkout SystemC
-      uses: actions/checkout@v7
+    - name: Build & Test
+      run: cmake --workflow --preset ${{matrix.preset}}
+
+    - name: Upload Logs
+      uses: actions/upload-artifact@v7
+      if: '!cancelled()'
       with:
-        path: systemc
-        repository: machineware-gmbh/systemc
-        submodules: 'recursive'
-
-    - name: Checkout VCML
-      uses: actions/checkout@v7
-      with:
-        path: vcml
-        repository: janweinstock/vcml
-        submodules: 'recursive'
-
-    - name: Configure
-      run: cmake -B BUILD -G Ninja -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} .
-
-    - name: Build
-      run: cmake --build BUILD --config ${{env.BUILD_TYPE}} -j $(nproc)
-
-    - name: Test
-      working-directory: ${{github.workspace}}/BUILD
-      run: ctest -C ${{env.BUILD_TYPE}} --output-on-failure
-
+        name: ${{github.event.repository.name}}-logs-${{matrix.os}}-${{matrix.preset}}
+        path: |
+            BUILD/${{matrix.preset}}/.BUILD/.ninja_log
+            BUILD/${{matrix.preset}}/.BUILD/CMakeCache.txt
+            BUILD/${{matrix.preset}}/.BUILD/Testing/Temporary/LastTest.log
+        include-hidden-files: true
+        retention-days: 7

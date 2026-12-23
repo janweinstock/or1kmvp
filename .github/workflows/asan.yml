@@ -6,61 +6,36 @@ on:
   pull_request:
     branches: [main]
 
-env:
-  TARGET_ARCH: linux64
-  SYSTEMC_HOME: ${{github.workspace}}/systemc
-  VCML_HOME: ${{github.workspace}}/vcml
-  OR1KISS_HOME: ${{github.workspace}}/or1kiss
-
 jobs:
   sanitize:
-    name: ${{matrix.sanitizer}}
-    runs-on: ubuntu-24.04
+    name: ${{matrix.preset}}
+    runs-on: ubuntu-26.04
 
     strategy:
       fail-fast: false
       matrix:
-        sanitizer: [ASAN, TSAN, UBSAN]
+        preset: [gcc-asan, gcc-tsan, gcc-ubsan]
 
     steps:
-    - name: Setup dependencies
-      run: |
-          sudo apt-get update -y -qq
-          sudo apt-get install libelf-dev ninja-build libvncserver-dev libslirp-dev
-
-    - name: Checkout or1kmvp
+    - name: Checkout
       uses: actions/checkout@v7
       with:
         submodules: 'recursive'
 
-    - name: Checkout or1kiss
-      uses: actions/checkout@v7
+    - name: Setup
+      uses: ./.github/actions/setup
+
+    - name: Build & Test
+      run: cmake --workflow --preset ${{matrix.preset}}
+
+    - name: Upload Logs
+      uses: actions/upload-artifact@v7
+      if: '!cancelled()'
       with:
-        path: or1kiss
-        repository: janweinstock/or1kiss
-        submodules: 'recursive'
-
-    - name: Checkout SystemC
-      uses: actions/checkout@v7
-      with:
-        path: systemc
-        repository: machineware-gmbh/systemc
-        submodules: 'recursive'
-
-    - name: Checkout VCML
-      uses: actions/checkout@v7
-      with:
-        path: vcml
-        repository: janweinstock/vcml
-        submodules: 'recursive'
-
-    - name: Configure
-      run: cmake -B BUILD -G Ninja -DCMAKE_BUILD_TYPE=${{matrix.sanitizer}} .
-
-    - name: Build
-      run: cmake --build BUILD --config ${{matrix.sanitizer}} -j $(nproc)
-
-    - name: Test
-      working-directory: ${{github.workspace}}/BUILD
-      run: ctest -C ${{matrix.sanitizer}} --output-on-failure
-
+        name: ${{github.event.repository.name}}-logs-${{matrix.preset}}
+        path: |
+            BUILD/${{matrix.preset}}/.BUILD/.ninja_log
+            BUILD/${{matrix.preset}}/.BUILD/CMakeCache.txt
+            BUILD/${{matrix.preset}}/.BUILD/Testing/Temporary/LastTest.log
+        include-hidden-files: true
+        retention-days: 7
